@@ -298,6 +298,7 @@ function renderFields(box) {
       `<div class="fmeta">` +
       `<span class="fname">${escapeHtml(f.name)}</span>` +
       `<span class="fval">${escapeHtml(String(f.value))}</span>` +
+      buildBitsHtml(f.bits) +
       `<span class="foff">@${f.offset} · ${f.length}B</span>` +
       `</div>`;
     row.addEventListener('click', () => {
@@ -308,6 +309,19 @@ function renderFields(box) {
     });
     dom.fieldList.appendChild(row);
   });
+}
+
+/**
+ * 플래그 필드의 비트별 값·이름·의미 표를 만든다.
+ * @param {Array<{key:string,on:boolean,state:string,name:string,desc:string}>|undefined} bits 비트 목록
+ * @returns {string} 이스케이프된 HTML(비트 목록이 없으면 빈 문자열)
+ */
+function buildBitsHtml(bits) {
+  if (!bits || !bits.length) return '';
+  const rows = bits.map((b) =>
+    `<tr class="${b.on ? 'on' : 'off'}"><td>${escapeHtml(b.key)}</td><td>${escapeHtml(b.state)}</td>` +
+    `<td><span class="bname">${escapeHtml(b.name)}</span><span class="bdesc">${escapeHtml(b.desc)}</span></td></tr>`);
+  return `<table class="fbits">${rows.join('')}</table>`;
 }
 
 /**

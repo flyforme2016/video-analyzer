@@ -440,6 +440,7 @@
   function decodeTkhd(view, box, out, ctx) {
     let p = ctx.pos;
     const big = ctx.version === 1;
+    out.push(flagsField(p, ctx.flags, TKHD_FLAGS, view));
     p = pushTime(view, out, p, 'creation_time', big);
     p = pushTime(view, out, p, 'modification_time', big);
     out.push(field(p, 4, 'track_ID', String(view.getUint32(p)), view)); p += 4;
@@ -660,7 +661,7 @@
     out.push(field(p, 4, 'default_sample_description_index', String(view.getUint32(p)), view)); p += 4;
     out.push(field(p, 4, 'default_sample_duration', String(view.getUint32(p)), view)); p += 4;
     out.push(field(p, 4, 'default_sample_size', String(view.getUint32(p)), view)); p += 4;
-    out.push(field(p, 4, 'default_sample_flags', '0x' + view.getUint32(p).toString(16), view));
+    out.push(sampleFlagsField(p, 'default_sample_flags', view));
   }
 
   /**
@@ -686,21 +687,13 @@
   function decodeTfhd(view, box, out, ctx) {
     let p = ctx.pos;
     const f = ctx.flags;
-    const names = [];
-    if (f & 0x1) names.push('base-data-offset');
-    if (f & 0x2) names.push('sample-description-index');
-    if (f & 0x8) names.push('default-sample-duration');
-    if (f & 0x10) names.push('default-sample-size');
-    if (f & 0x20) names.push('default-sample-flags');
-    if (f & 0x10000) names.push('duration-is-empty');
-    if (f & 0x20000) names.push('default-base-is-moof');
-    out.push(field(p - 3, 3, 'flags(해석)', names.join(', ') || '(없음)', view));
+    out.push(flagsField(p, f, TFHD_FLAGS, view));
     out.push(field(p, 4, 'track_ID', String(view.getUint32(p)), view)); p += 4;
     if (f & 0x1) { out.push(field(p, 8, 'base_data_offset', String(readUint64(view, p)), view)); p += 8; }
     if (f & 0x2) { out.push(field(p, 4, 'sample_description_index', String(view.getUint32(p)), view)); p += 4; }
     if (f & 0x8) { out.push(field(p, 4, 'default_sample_duration', String(view.getUint32(p)), view)); p += 4; }
     if (f & 0x10) { out.push(field(p, 4, 'default_sample_size', `${view.getUint32(p)} bytes`, view)); p += 4; }
-    if (f & 0x20) { out.push(field(p, 4, 'default_sample_flags', sampleFlags(view.getUint32(p)), view)); }
+    if (f & 0x20) { out.push(sampleFlagsField(p, 'default_sample_flags', view)); }
   }
 
   /**
@@ -728,18 +721,11 @@
   function decodeTrun(view, box, out, ctx) {
     let p = ctx.pos;
     const f = ctx.flags;
-    const names = [];
-    if (f & 0x1) names.push('data-offset');
-    if (f & 0x4) names.push('first-sample-flags');
-    if (f & 0x100) names.push('sample-duration');
-    if (f & 0x200) names.push('sample-size');
-    if (f & 0x400) names.push('sample-flags');
-    if (f & 0x800) names.push('sample-composition-time-offset');
-    out.push(field(p - 3, 3, 'flags(해석)', names.join(', ') || '(없음)', view));
+    out.push(flagsField(p, f, TRUN_FLAGS, view));
     const count = view.getUint32(p);
     out.push(field(p, 4, 'sample_count', String(count), view)); p += 4;
     if (f & 0x1) { out.push(field(p, 4, 'data_offset', String(view.getInt32(p)), view)); p += 4; }
-    if (f & 0x4) { out.push(field(p, 4, 'first_sample_flags', sampleFlags(view.getUint32(p)), view)); p += 4; }
+    if (f & 0x4) { out.push(sampleFlagsField(p, 'first_sample_flags', view)); p += 4; }
     const entrySize = [0x100, 0x200, 0x400, 0x800].filter((b) => f & b).length * 4;
     if (!entrySize) return;
     const preview = Math.min(count, 5);
@@ -1335,6 +1321,76 @@
   function decodeOpaque(view, box, out, ctx) {
     const desc = box.type === 'mdat' ? '미디어 샘플 데이터' : '여유 공간/패딩';
     out.push(field(ctx.pos, box.dataEnd - ctx.pos, 'data', `${box.size - box.headerSize} bytes (${desc})`, view));
+  }
+
+  // FullBox flags 비트 정의(ISO/IEC 14496-12): [비트, 이름, 켜짐일 때 의미, 꺼짐일 때 의미]
+  const TKHD_FLAGS = [
+    [0x1, 'track_enabled', '트랙 사용', '트랙 사용 안 함 (재생에서 제외)'],
+    [0x2, 'track_in_movie', '본 재생에 사용', '본 재생에 사용한다는 표시 없음'],
+    [0x4, 'track_in_preview', '미리보기에 사용', '미리보기에 사용한다는 표시 없음'],
+    [0x8, 'track_size_is_aspect_ratio', 'width/height가 픽셀 크기가 아니라 화면비', 'width/height가 표시 크기'],
+  ];
+  const TFHD_FLAGS = [
+    [0x1, 'base-data-offset-present', '데이터 기준 위치(base_data_offset)가 이 박스에 있음', 'base_data_offset 없음'],
+    [0x2, 'sample-description-index-present', '사용할 stsd 항목 번호가 이 박스에 있음', 'trex의 기본값 사용'],
+    [0x8, 'default-sample-duration-present', '이 프래그먼트의 기본 샘플 길이가 이 박스에 있음', 'trex의 기본값 사용'],
+    [0x10, 'default-sample-size-present', '이 프래그먼트의 기본 샘플 크기가 이 박스에 있음', 'trex의 기본값 사용'],
+    [0x20, 'default-sample-flags-present', '이 프래그먼트의 기본 샘플 플래그가 이 박스에 있음', 'trex의 기본값 사용'],
+    [0x10000, 'duration-is-empty', '이 구간에 샘플 없음', '빈 구간 표시 없음'],
+    [0x20000, 'default-base-is-moof', '데이터 위치를 이 moof의 시작 기준으로 계산', 'moof 시작 기준 표시 없음'],
+  ];
+  const TRUN_FLAGS = [
+    [0x1, 'data-offset-present', '샘플 데이터 시작 위치(data_offset)가 이 박스에 있음', '앞 trun 데이터 바로 뒤부터 (첫 trun이면 기준 위치부터)'],
+    [0x4, 'first-sample-flags-present', '첫 샘플만 first_sample_flags를 따로 적용', '첫 샘플에 따로 적용하는 값 없음'],
+    [0x100, 'sample-duration-present', '샘플마다 길이(duration)가 따로 있음', '모든 샘플이 기본 길이 사용 (tfhd, 없으면 trex)'],
+    [0x200, 'sample-size-present', '샘플마다 크기(size)가 따로 있음', '모든 샘플이 기본 크기 사용 (tfhd, 없으면 trex)'],
+    [0x400, 'sample-flags-present', '샘플마다 플래그가 따로 있음', '기본 플래그 사용 (tfhd, 없으면 trex)'],
+    [0x800, 'sample-composition-time-offsets-present', '샘플마다 표시 시각 보정값(cto = PTS - DTS)이 따로 있음', 'cto 없음 (PTS = DTS)'],
+  ];
+
+  /**
+   * FullBox flags를 비트별 켜짐/꺼짐 표가 붙은 필드로 만든다.
+   * @param {number} pos version/flags 직후 오프셋
+   * @param {number} flags 24비트 플래그 값
+   * @param {Array<[number,string,string,string]>} defs 비트 정의
+   * @param {DataView} view DataView
+   * @returns {object} bits 배열을 가진 필드
+   */
+  function flagsField(pos, flags, defs, view) {
+    const hex = (v) => '0x' + v.toString(16);
+    const bits = defs.map(([mask, name, on, off]) => {
+      const set = (flags & mask) !== 0;
+      return { key: hex(mask), on: set, state: set ? '켜짐' : '꺼짐', name, desc: set ? on : off };
+    });
+    const unknown = flags & ~defs.reduce((m, d) => m | d[0], 0);
+    if (unknown) bits.push({ key: hex(unknown), on: true, state: '켜짐', name: '(정의되지 않은 비트)', desc: '이 박스 규격에 정의되지 않은 값' });
+    const sum = bits.filter((b) => b.on).map((b) => b.key).join(' + ');
+    const f = field(pos - 3, 3, 'flags(해석)', `0x${flags.toString(16).padStart(6, '0')} = ${sum || '켜진 비트 없음'}`, view);
+    f.bits = bits;
+    return f;
+  }
+
+  /**
+   * 32비트 샘플 플래그를 항목별 표가 붙은 필드로 만든다.
+   * @param {number} pos 플래그 오프셋
+   * @param {string} name 필드 이름
+   * @param {DataView} view DataView
+   * @returns {object} bits 배열을 가진 필드
+   */
+  function sampleFlagsField(pos, name, view) {
+    const v = view.getUint32(pos);
+    const f = field(pos, 4, name, sampleFlags(v), view);
+    const row = (key, val, label, descs) => ({ key, on: val !== 0, state: String(val), name: label, desc: descs[val] || '' });
+    f.bits = [
+      row('bit 27-26', (v >>> 26) & 3, 'is_leading', ['알 수 없음', '선행 샘플, 앞 I 프레임 이전을 참조 (단독 디코딩 불가)', '선행 샘플 아님', '선행 샘플, 디코딩 가능']),
+      row('bit 25-24', (v >>> 24) & 3, 'sample_depends_on', ['알 수 없음', '다른 샘플을 참조함 (I 프레임 아님)', '다른 샘플을 참조하지 않음 (I 프레임)', '예약값']),
+      row('bit 23-22', (v >>> 22) & 3, 'sample_is_depended_on', ['알 수 없음', '다른 샘플이 참조할 수 있음 (버리면 안 됨)', '아무도 참조하지 않음 (버려도 됨)', '예약값']),
+      row('bit 21-20', (v >>> 20) & 3, 'sample_has_redundancy', ['알 수 없음', '중복 코딩 있음', '중복 코딩 없음', '예약값']),
+      row('bit 19-17', (v >>> 17) & 7, 'sample_padding_value', ['끝 패딩 비트 없음']),
+      row('bit 16', (v >>> 16) & 1, 'sample_is_non_sync_sample', ['sync 샘플 (키프레임, 탐색 시작 가능)', 'sync 샘플 아님 (여기서 탐색 시작 불가)']),
+      row('bit 15-0', v & 0xffff, 'sample_degradation_priority', ['지정 안 함']),
+    ];
+    return f;
   }
 
   /**
