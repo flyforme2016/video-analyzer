@@ -2,6 +2,17 @@
 
 버전 번호는 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 
+## [1.0.3] - 2026-12-30
+
+### 추가
+- **박스 플래그 비트별 표시**: `trun`·`tfhd`·`tkhd`의 `flags(해석)`가 켜진 이름만 나열하던 것을 비트별 표로 변경해, 켜짐/꺼짐과 각각의 의미를 표시
+- **꺼진 항목의 실제 적용 값**: 플래그가 꺼져 기본값을 쓰는 항목에 `적용 값`과 출처를 표시(예: `1001 — tfhd의 default_sample_duration`)
+  - `trun`은 같은 `traf`의 `tfhd` → 같은 트랙의 `trex` 순, `tfhd`는 `trex`에서 조회. `trex`가 없으면 `알 수 없음`으로 표시
+- **샘플 플래그 항목별 표시**: `first_sample_flags`와 `tfhd`·`trex`의 `default_sample_flags`를 `sample_depends_on`, `sample_is_non_sync_sample` 등 7개 항목으로 나눠 값과 의미를 표시
+
+### 수정
+- `trex`의 `default_sample_size`에 `bytes` 단위 표시
+
 ## [1.0.2] - 2026-10-30
 
 ### 추가
@@ -50,6 +61,7 @@
 - **진행률 표시**: 업로드, 탭 로딩, 파일 분석, 무결성 검사 진행률
 - **보안·운영**: URL 불러오기 SSRF 방어, ffprobe/무결성 검사 로깅 및 로그 로테이션
 
+[1.0.3]: https://github.com/flyforme2016/video-analyzer/compare/1.0.2...1.0.3
 [1.0.2]: https://github.com/flyforme2016/video-analyzer/compare/1.0.1...1.0.2
 [1.0.1]: https://github.com/flyforme2016/video-analyzer/compare/1.0.0...1.0.1
 [1.0.0]: https://github.com/flyforme2016/video-analyzer/releases/tag/1.0.0
