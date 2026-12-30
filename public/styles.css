@@ -523,6 +523,16 @@ body.col-resize-cursor * {
 .field .fname { font-family: var(--mono); font-size: 12px; color: var(--text); }
 .field .fval { font-size: 12px; color: var(--muted); }
 .field .foff { font-size: 10px; color: #5a6573; }
+.fbits { border-collapse: collapse; margin: 6px 0 4px; font-size: 12px; }
+.fbits td { padding: 4px 12px 4px 0; vertical-align: top; border-top: 1px solid var(--border); white-space: nowrap; color: var(--muted); }
+.fbits td:first-child { font-family: var(--mono); }
+.fbits td:last-child { white-space: normal; padding-right: 0; }
+.fbits .bname { display: block; font-family: var(--mono); }
+.fbits .bdesc { display: block; }
+.fbits tr.on td:nth-child(2) { color: #7ee787; font-weight: 600; }
+.fbits tr.on .bname { color: var(--text); }
+.fbits .bapplied { display: block; color: var(--text); }
+.fbits tr.off td:not(:last-child), .fbits tr.off .bname, .fbits tr.off .bdesc { opacity: 0.6; }
 
 .hex-dump, .json-dump {
   font-family: var(--mono); font-size: 12px; line-height: 1.55;
