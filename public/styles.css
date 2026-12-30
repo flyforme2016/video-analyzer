@@ -531,7 +531,8 @@ body.col-resize-cursor * {
 .fbits .bdesc { display: block; }
 .fbits tr.on td:nth-child(2) { color: #7ee787; font-weight: 600; }
 .fbits tr.on .bname { color: var(--text); }
-.fbits tr.off { opacity: 0.6; }
+.fbits .bapplied { display: block; color: var(--text); }
+.fbits tr.off td:not(:last-child), .fbits tr.off .bname, .fbits tr.off .bdesc { opacity: 0.6; }
 
 .hex-dump, .json-dump {
   font-family: var(--mono); font-size: 12px; line-height: 1.55;

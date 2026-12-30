@@ -313,14 +313,15 @@ function renderFields(box) {
 
 /**
  * 플래그 필드의 비트별 값·이름·의미 표를 만든다.
- * @param {Array<{key:string,on:boolean,state:string,name:string,desc:string}>|undefined} bits 비트 목록
+ * @param {Array<{key:string,on:boolean,state:string,name:string,desc:string,applied?:string}>|undefined} bits 비트 목록
  * @returns {string} 이스케이프된 HTML(비트 목록이 없으면 빈 문자열)
  */
 function buildBitsHtml(bits) {
   if (!bits || !bits.length) return '';
   const rows = bits.map((b) =>
     `<tr class="${b.on ? 'on' : 'off'}"><td>${escapeHtml(b.key)}</td><td>${escapeHtml(b.state)}</td>` +
-    `<td><span class="bname">${escapeHtml(b.name)}</span><span class="bdesc">${escapeHtml(b.desc)}</span></td></tr>`);
+    `<td><span class="bname">${escapeHtml(b.name)}</span><span class="bdesc">${escapeHtml(b.desc)}</span>` +
+    `${b.applied ? `<span class="bapplied">적용 값: ${escapeHtml(b.applied)}</span>` : ''}</td></tr>`);
   return `<table class="fbits">${rows.join('')}</table>`;
 }
 
